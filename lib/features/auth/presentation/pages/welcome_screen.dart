@@ -34,6 +34,7 @@ class WelcomeScreen extends StatelessWidget {
     required VoidCallback onTap,
     required String label,
     String? prefix,
+    String? flagAsset,
     IconData? icon,
   }) {
     final isSelected = currentLanguage == language;
@@ -58,6 +59,9 @@ class WelcomeScreen extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (flagAsset != null)
+                  Image.asset(flagAsset, width: 18, height: 14, fit: BoxFit.cover),
+                if (flagAsset != null) const SizedBox(width: 6),
                 if (prefix != null)
                   Text(
                     prefix,
@@ -199,7 +203,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'VIRAR',
+                        'VIRAR CONECTA',
                         style: TextStyle(
                           color: AppColors.gold,
                           fontSize: 34,
@@ -404,7 +408,7 @@ class WelcomeScreen extends StatelessWidget {
                                             language: AppLanguage.english,
                                             currentLanguage: languageProvider.currentLanguage,
                                             onTap: () => languageProvider.setLanguage(AppLanguage.english),
-                                            prefix: '🇬🇧',
+                                            flagAsset: 'assets/images/image.png',
                                             label: 'English',
                                           ),
                                         ),

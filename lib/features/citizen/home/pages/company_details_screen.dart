@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../profile/pages/citizen_profile_screen.dart';
@@ -44,6 +45,7 @@ const Map<String, List<String>> _categorySubcategories = {
     'Pensão por morte',
     'Regularização de documentos',
     'Cartórios',
+    'Contabilidade',
   ],
   'Serviços Pós-Falecimento': [
     'Limpeza residencial',
@@ -67,13 +69,7 @@ const Map<String, List<String>> _categorySubcategories = {
   'Buffet para Velório e Cerimônias': [
     'Lista de empresas',
   ],
-  'Transmissão ao Vivo': [
-    'Transmissão de velório ao vivo',
-    'Transmissão de cerimônia religiosa',
-    'Gravação da cerimônia',
-    'Produção de vídeo-homenagem',
-    'Equipamentos audiovisuais',
-  ],
+  'Transmissão ao Vivo': [],
   'Memorial Digital': [
     'Página memorial',
     'Álbum de fotos',
@@ -104,8 +100,6 @@ const Map<String, List<String>> _categorySubcategories = {
     'Artigos de Umbanda',
     'Artigos de Candomblé',
     'Artigos budistas',
-    'Artigos judaicos',
-    'Artigos islâmicos',
     'Outros artigos religiosos e espirituais',
   ],
   'Serviços Funerários para Pets': [
@@ -117,7 +111,7 @@ const Map<String, List<String>> _categorySubcategories = {
   ],
 };
 
-class CompanyDetailsScreen extends StatelessWidget {
+class CompanyDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> company;
 
   const CompanyDetailsScreen({
@@ -126,7 +120,171 @@ class CompanyDetailsScreen extends StatelessWidget {
   });
 
   @override
+  State<CompanyDetailsScreen> createState() => _CompanyDetailsScreenState();
+}
+
+class _CompanyDetailsScreenState extends State<CompanyDetailsScreen> {
+  List<String> _images = [];
+  bool _isLoadingImages = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadImages();
+  }
+
+  Future<void> _loadImages() async {
+    final List<String> imgs = [];
+    final mainImage = widget.company['image']?.toString() ?? '';
+    if (mainImage.startsWith('http')) {
+      imgs.add(mainImage);
+    }
+
+    try {
+      final funerariaId = widget.company['id'];
+      if (funerariaId != null) {
+        final response = await Supabase.instance.client
+            .from('funerarias')
+            .select('imagem_url, galeria_urls')
+            .eq('id', funerariaId)
+            .single();
+
+        final imagemUrl = response['imagem_url']?.toString() ?? '';
+        if (imagemUrl.startsWith('http') && !imgs.contains(imagemUrl)) {
+          imgs.add(imagemUrl);
+        }
+
+        final galeria = response['galeria_urls'];
+        if (galeria is List) {
+          for (final url in galeria) {
+            final urlStr = url.toString();
+            if (urlStr.startsWith('http') && !imgs.contains(urlStr)) {
+              imgs.add(urlStr);
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() {
+        _images = imgs;
+        _isLoadingImages = false;
+      });
+    }
+  }
+
+  Widget _buildImageCarousel({double height = 250}) {
+    if (_isLoadingImages) {
+      return Container(
+        height: height,
+        color: AppColors.gold.withOpacity(0.1),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: AppColors.gold.withOpacity(0.6),
+          ),
+        ),
+      );
+    }
+
+    if (_images.isEmpty) {
+      return Container(
+        height: height,
+        color: AppColors.gold.withOpacity(0.1),
+        child: Center(
+          child: Icon(
+            Icons.business,
+            color: AppColors.gold.withOpacity(0.4),
+            size: 80,
+          ),
+        ),
+      );
+    }
+
+    if (_images.length == 1) {
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Image.network(
+          _images.first,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: AppColors.gold.withOpacity(0.1),
+              child: Center(
+                child: Icon(
+                  Icons.business,
+                  color: AppColors.gold.withOpacity(0.4),
+                  size: 80,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          PageView.builder(
+            itemCount: _images.length,
+            onPageChanged: (index) {
+              setState(() {
+                _currentImageIndex = index;
+              });
+            },
+            itemBuilder: (context, index) {
+              return Image.network(
+                _images[index],
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: AppColors.gold.withOpacity(0.1),
+                    child: Center(
+                      child: Icon(
+                        Icons.business,
+                        color: AppColors.gold.withOpacity(0.4),
+                        size: 80,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          Positioned(
+            bottom: 12,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(_images.length, (i) {
+                return Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == _currentImageIndex
+                        ? AppColors.gold
+                        : Colors.white.withOpacity(0.4),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _currentImageIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final company = widget.company;
     if (company['detailLayout'] == 'elite') {
       return _buildEliteLayout(context);
     }
@@ -134,90 +292,29 @@ class CompanyDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.deepBlack,
       floatingActionButton: const GlobalZoomFAB(),
-      body: CustomScrollView(
-        slivers: [
-          // App Bar com imagem
-          SliverAppBar(
-            expandedHeight: 250,
-            pinned: true,
-            backgroundColor: AppColors.deepBlack,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Semantics(
-                image: true,
-                label: 'Imagem da empresa ${company['name']}',
-                child: company['image'].toString().startsWith('http')
-                  ? Image.network(
-                      company['image'],
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: AppColors.gold.withOpacity(0.1),
-                          child: Center(
-                            child: Icon(
-                              Icons.business,
-                              color: AppColors.gold.withOpacity(0.4),
-                              size: 80,
-                            ),
-                          ),
-                        );
-                      },
-                    )
-                  : Container(
-                      color: AppColors.gold.withOpacity(0.1),
-                      child: Center(
-                        child: Icon(
-                          Icons.business,
-                          color: AppColors.gold.withOpacity(0.4),
-                          size: 80,
-                        ),
-                      ),
-                    ),
-              ),
-            ),
-            leading: Semantics(
-              button: true,
-              label: 'Voltar',
-              hint: 'Toque para voltar à tela anterior',
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.gold),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  Navigator.pop(context);
-                },
-              ),
-            ),
-            actions: [
-              Semantics(
-                button: true,
-                label: 'Adicionar aos favoritos',
-                hint: 'Toque para favoritar esta empresa',
-                child: IconButton(
-                  icon: const Icon(Icons.favorite_border, color: AppColors.gold),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                  },
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              // Carrossel de imagens
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 280,
+                  width: double.infinity,
+                  child: Semantics(
+                    image: true,
+                    label: 'Imagens da empresa ${company['name']}',
+                    child: _buildImageCarousel(height: 280),
+                  ),
                 ),
               ),
-              Semantics(
-                button: true,
-                label: 'Compartilhar',
-                hint: 'Toque para compartilhar esta empresa',
-                child: IconButton(
-                  icon: const Icon(Icons.share, color: AppColors.gold),
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                  },
-                ),
-              ),
-            ],
-          ),
-          
-          // Conteúdo
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              
+              // Conteúdo
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Nome e categoria
                   Row(
@@ -255,23 +352,6 @@ class CompanyDetailsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (company['is24h'] == true)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            '24h',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                   
@@ -279,17 +359,30 @@ class CompanyDetailsScreen extends StatelessWidget {
 
                   // Subcategorias da categoria principal
                   if (_categorySubcategories[company['category']] != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Subcategorias',
-                      style: TextStyle(
-                        color: AppColors.gold.withOpacity(0.85),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Poppins',
-                      ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Subcategorias',
+                          style: TextStyle(
+                            color: AppColors.softWhite,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     SizedBox(
                       height: 44,
                       child: ListView.separated(
@@ -303,7 +396,7 @@ class CompanyDetailsScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.gold.withOpacity(0.10),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.gold.withOpacity(0.25)),
+                              border: Border.all(color: AppColors.gold.withOpacity(0.35)),
                             ),
                             child: Text(
                               sub,
@@ -318,42 +411,10 @@ class CompanyDetailsScreen extends StatelessWidget {
                         },
                       ),
                     ),
+                    const SizedBox(height: 24),
+                    Divider(color: AppColors.gold.withOpacity(0.15), thickness: 1),
                   ],
-                  
-                  // Rating e reviews
-                  Row(
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.star,
-                            color: AppColors.gold,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            company['rating'].toString(),
-                            style: const TextStyle(
-                              color: AppColors.softWhite,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '(${company['reviews']} avaliações)',
-                            style: TextStyle(
-                              color: AppColors.lightGray.withOpacity(0.8),
-                              fontSize: 14,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  
+
                   const SizedBox(height: 24),
                   
                   // Botão Ver Produtos e Serviços - DESTAQUE
@@ -608,6 +669,35 @@ class CompanyDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
+          // Botão de voltar sobreposto
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: 'Voltar',
+                      hint: 'Toque para voltar à tela anterior',
+                      child: IconButton(
+                        icon: const Icon(Icons.arrow_back, color: AppColors.gold),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -741,6 +831,7 @@ class CompanyDetailsScreen extends StatelessWidget {
   }
 
   Scaffold _buildEliteLayout(BuildContext context) {
+    final company = widget.company;
     final List<Map<String, dynamic>> eliteFeatures =
         (company['eliteFeatures'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
@@ -761,33 +852,7 @@ class CompanyDetailsScreen extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: company['image'].toString().startsWith('http')
-                        ? Image.network(
-                            company['image'],
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: premiumGold.withOpacity(0.16),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.business,
-                                    color: premiumGoldStrong.withOpacity(0.72),
-                                    size: 80,
-                                  ),
-                                ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: premiumGold.withOpacity(0.16),
-                            child: Center(
-                              child: Icon(
-                                Icons.business,
-                                color: premiumGoldStrong.withOpacity(0.72),
-                                size: 80,
-                              ),
-                            ),
-                          ),
+                    child: _buildImageCarousel(height: 360),
                   ),
                   Positioned.fill(
                     child: DecoratedBox(
@@ -1186,6 +1251,7 @@ class CompanyDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildEliteContactCard() {
+    final company = widget.company;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1438,7 +1504,7 @@ class CompanyDetailsScreen extends StatelessWidget {
   Future<void> _launchPhone() async {
     final Uri phoneUri = Uri(
       scheme: 'tel',
-      path: company['phone'].toString().replaceAll(RegExp(r'\D'), ''),
+      path: widget.company['phone'].toString().replaceAll(RegExp(r'\D'), ''),
     );
 
     if (await canLaunchUrl(phoneUri)) {
@@ -1450,7 +1516,7 @@ class CompanyDetailsScreen extends StatelessWidget {
     final Uri whatsappUri = Uri(
       scheme: 'https',
       host: 'wa.me',
-      path: '55${company['phone'].toString().replaceAll(RegExp(r'\D'), '')}',
+      path: '55${widget.company['phone'].toString().replaceAll(RegExp(r'\D'), '')}',
     );
 
     if (await canLaunchUrl(whatsappUri)) {

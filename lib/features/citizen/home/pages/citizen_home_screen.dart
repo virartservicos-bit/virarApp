@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../../../../core/services/profile_service.dart';
+import '../../../../../core/services/supabase_service.dart';
 import 'company_details_screen.dart';
 import '../../profile/pages/citizen_profile_screen.dart';
 import '../../../../../features/products/presentation/pages/carrinho_screen.dart';
 import '../../../../../features/products/presentation/providers/carrinho_provider.dart';
+import '../../../../../features/home/presentation/pages/map_screen.dart';
+import '../../../../../features/search/presentation/pages/search_screen.dart';
 
 class CitizenHomeScreen extends ConsumerStatefulWidget {
   const CitizenHomeScreen({super.key});
@@ -47,7 +51,8 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
     // 'Planejamento',
     'Planejamento Antecipado',
     'Buffet para Velório e Cerimônias',
-    'Assistência Social',
+    'Artigos Religiosos e Espirituais',
+    'Transmissão ao Vivo',
     'Serviços Funerários para Pets 🐾',
   ];
 
@@ -72,105 +77,13 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
     'Planejamento': 'Serviços Funerários',
     'Planejamento Antecipado': 'Serviços Funerários',
     'Buffet para Velório e Cerimônias': 'Velório e Cerimônia',
-    'Assistência Social': 'Velório e Cerimônia',
+    'Artigos Religiosos e Espirituais': 'Artigos Religiosos e Espirituais',
+    'Transmissão ao Vivo': 'Transmissão ao Vivo',
     'Serviços Funerários para Pets 🐾': 'Serviços Funerários para Pets 🐾',
   };
 
-  // Dados mock de empresas - substituir com dados reais do Supabase
-  final List<Map<String, dynamic>> _companies = [
-    {
-      'id': '1',
-      'name': 'Memorial Funerária São Paulo',
-      'category': 'Serviços Funerários',
-      'rating': 4.9,
-      'reviews': 342,
-      'phone': '(11) 3456-7890',
-      'address': 'Rua da Consolação, 1234 - Consolação, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Há mais de 50 anos oferecendo cuidado e respeito nas horas mais difíceis. Serviços completos de funeral, cremação e velório com estrutura moderna e atendimento humanizado.',
-      'website': 'www.memorialsp.com.br',
-      'services': ['Funeral Completo', 'Cremação', 'Velório', 'Capela', 'Tanatopraxia'],
-      'hours': 'Aberto 24 horas',
-      'email': 'contato@memorialsp.com.br',
-    },
-    {
-      'id': '2',
-      'name': 'Jardim da Paz Crematório',
-      'brandName': 'Heritage Grand',
-      'category': 'Cemitério e Sepultamento',
-      'rating': 4.8,
-      'reviews': 289,
-      'phone': '(11) 2345-6789',
-      'address': 'Avenida Professor Francisco Morato, 3456 - Vila Nova Cachoeirinha, São Paulo - SP',
-      'addressShort': 'Av. da Paz, 1000  Centro',
-      'image': 'https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?auto=format&fit=crop&w=1600&q=80',
-      'is24h': false,
-      'description': 'Crematório moderno com tecnologia avançada e ambiente tranquilo. Oferecemos serviços de cremação com dignidade e respeito, além de memorial para cinzas.',
-      'eliteDescription': 'O Jardim da Paz Crematório oferece um ambiente sereno e respeitoso para homenagear seus entes queridos. Com instalações modernas e rodeado por uma natureza tranquila, proporcionamos um espaço de paz para reflexão e despedidas memoráveis. Nossa equipe dedicada está pronta para oferecer suporte compassivo em todos os momentos.',
-      'website': 'www.jardimdapazcrematorio.com.br',
-      'services': ['Cremação', 'Memorial de Cinzas', 'Cerimônia', 'Jardim Memorial'],
-      'hours': 'Seg-Sex: 8h-18h, Sáb: 8h-12h',
-      'email': 'atendimento@jardimdapazcrematorio.com.br',
-      'detailLayout': 'elite',
-      'eliteFeatures': [
-        {'icon': Icons.volunteer_activism_outlined, 'label': 'Jardins Serenos'},
-        {'icon': Icons.weekend_outlined, 'label': 'Salas de Velório'},
-        {'icon': Icons.local_parking_outlined, 'label': 'Estacionamento'},
-        {'icon': Icons.restaurant_outlined, 'label': 'Cafeteria 24h'},
-        {'icon': Icons.shield_outlined, 'label': 'Segurança 24h'},
-        {'icon': Icons.accessible_forward_outlined, 'label': 'Acessibilidade'},
-      ],
-    },
-    {
-      'id': '3',
-      'name': 'Luz Eterna Assistência Funeral',
-      'category': 'Velório e Cerimônia',
-      'rating': 4.7,
-      'reviews': 198,
-      'phone': '(11) 4002-8922',
-      'address': 'Rua Vergueiro, 987 - Vila Mariana, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Atendimento completo para velórios e cerimônias com suporte familiar, estrutura acolhedora e organização personalizada.',
-      'website': 'www.luzeterna.com.br',
-      'services': ['Velório', 'Cerimônia', 'Translado', 'Documentação'],
-      'hours': 'Aberto 24 horas',
-      'email': 'contato@luzeterna.com.br',
-    },
-    {
-      'id': '4',
-      'name': 'Flores da Saudade',
-      'category': 'Flores e Homenagens',
-      'rating': 4.8,
-      'reviews': 154,
-      'phone': '(11) 3333-4455',
-      'address': 'Rua das Flores, 450 - Moema, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1468327768560-75b778cbb551?auto=format&fit=crop&w=1600&q=80',
-      'is24h': false,
-      'description': 'Coroas, arranjos e homenagens florais personalizadas com entrega rápida para velórios e cerimônias.',
-      'website': 'www.floresdasaudade.com.br',
-      'services': ['Coroas de Flores', 'Arranjos', 'Faixas de Homenagem', 'Entrega Expressa'],
-      'hours': 'Seg-Dom: 7h-22h',
-      'email': 'contato@floresdasaudade.com.br',
-    },
-    {
-      'id': '5',
-      'name': 'Amigo Fiel Memorial Pet',
-      'category': 'Serviços Funerários para Pets 🐾',
-      'rating': 4.9,
-      'reviews': 121,
-      'phone': '(11) 98888-7766',
-      'address': 'Avenida dos Animais, 1200 - Santana, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Serviços funerários humanizados para pets, com cremação individual, cerimônias de despedida e suporte às famílias.',
-      'website': 'www.amigofielpet.com.br',
-      'services': ['Cremação Pet', 'Cerimônia de Despedida', 'Urnas', 'Translado Veterinário'],
-      'hours': 'Aberto 24 horas',
-      'email': 'acolhimento@amigofielpet.com.br',
-    },
-  ];
+  List<Map<String, dynamic>> _companies = [];
+  bool _isLoading = false;
 
   List<Map<String, dynamic>> get _filteredCompanies {
     var filtered = _companies.where((company) {
@@ -181,6 +94,98 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
     }).toList();
     
     return filtered;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCompanies();
+  }
+
+  Future<void> _loadCompanies() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await SupabaseService()
+          .client
+          .from('funerarias')
+          .select('id, nome, descricao, telefone, email, site, rua_avenida, numero, bairro, cidade, estado, horario_abertura, horario_fechamento, servicos, imagem, imagem_url, galeria_urls')
+          .order('nome');
+
+      final companies = (response as List<dynamic>)
+          .map((item) => _mapFuneraria(item as Map<String, dynamic>))
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _companies = companies;
+          _isLoading = false;
+        });
+      }
+    } on PostgrestException catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Map<String, dynamic> _mapFuneraria(Map<String, dynamic> row) {
+    final street = row['rua_avenida']?.toString().trim() ?? '';
+    final number = row['numero']?.toString().trim() ?? '';
+    final neighborhood = row['bairro']?.toString().trim() ?? '';
+    final city = row['cidade']?.toString().trim() ?? '';
+    final state = row['estado']?.toString().trim() ?? '';
+    final phone = row['telefone']?.toString().trim();
+    final email = row['email']?.toString().trim();
+    final site = row['site']?.toString().trim();
+    final opening = row['horario_abertura']?.toString();
+    final closing = row['horario_fechamento']?.toString();
+    final services = (row['servicos'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final addressParts = [
+      if (street.isNotEmpty) street,
+      if (number.isNotEmpty) number,
+      if (neighborhood.isNotEmpty) neighborhood,
+      if (city.isNotEmpty) city,
+      if (state.isNotEmpty) state,
+    ];
+    final is24h = (opening?.startsWith('00:00') ?? false) &&
+        ((closing?.startsWith('23:59') ?? false) || (closing?.startsWith('23:58') ?? false));
+    final hoursText = is24h
+        ? 'Aberto 24 horas'
+        : (opening != null && opening.length >= 5 && closing != null && closing.length >= 5
+            ? '${opening.substring(0, 5)} às ${closing.substring(0, 5)}'
+            : 'Horário não informado');
+    return {
+      'id': row['id'],
+      'name': row['nome']?.toString() ?? 'Funerária',
+      'category': 'Serviços Funerários',
+      'rating': 0.0,
+      'reviews': 0,
+      'phone': (phone != null && phone.isNotEmpty) ? phone : 'Não informado',
+      'address': addressParts.isEmpty ? 'Endereço não informado' : addressParts.join(' - '),
+      'image': _resolveImage(row),
+      'is24h': is24h,
+      'description': row['descricao']?.toString() ?? 'Sem descrição disponível.',
+      'website': (site != null && site.isNotEmpty) ? site : '',
+      'services': services,
+      'hours': hoursText,
+      'email': (email != null && email.isNotEmpty) ? email : '',
+    };
+  }
+
+  String _resolveImage(Map<String, dynamic> row) {
+    final imagem = row['imagem']?.toString() ?? '';
+    if (imagem.startsWith('http')) return imagem;
+
+    final imagemUrl = row['imagem_url']?.toString() ?? '';
+    if (imagemUrl.startsWith('http')) return imagemUrl;
+
+    final galeria = row['galeria_urls'];
+    if (galeria is List && galeria.isNotEmpty) {
+      final first = galeria.first.toString();
+      if (first.startsWith('http')) return first;
+    }
+
+    return '';
   }
 
   @override
@@ -220,6 +225,7 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: const GlobalZoomFAB(),
+      bottomNavigationBar: _buildBottomNavigation(),
       body: Stack(
         children: [
           Container(
@@ -243,7 +249,7 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
                       Row(
                         children: [
                           const Text(
-                            'VIRAR',
+                            'VIRAR CONECTA',
                             style: TextStyle(
                               color: AppColors.gold,
                               fontSize: 24,
@@ -421,36 +427,38 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
                 ),
                 const SizedBox(height: 16),
                 Expanded(
-                  child: _filteredCompanies.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.search_off,
-                                color: AppColors.lightGray.withOpacity(0.6),
-                                size: 48,
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
+                      : _filteredCompanies.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.search_off,
+                                    color: AppColors.lightGray.withOpacity(0.6),
+                                    size: 48,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Nenhuma empresa encontrada',
+                                    style: TextStyle(
+                                      color: AppColors.lightGray.withOpacity(0.8),
+                                      fontSize: 16,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Nenhuma empresa encontrada',
-                                style: TextStyle(
-                                  color: AppColors.lightGray.withOpacity(0.8),
-                                  fontSize: 16,
-                                  fontFamily: 'Poppins',
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          itemCount: _filteredCompanies.length,
-                          itemBuilder: (context, index) {
-                            final company = _filteredCompanies[index];
-                            return _buildCompanyCard(company);
-                          },
-                        ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              itemCount: _filteredCompanies.length,
+                              itemBuilder: (context, index) {
+                                final company = _filteredCompanies[index];
+                                return _buildCompanyCard(company);
+                              },
+                            ),
                 ),
               ],
             ),
@@ -1083,5 +1091,78 @@ class _CitizenHomeScreenState extends ConsumerState<CitizenHomeScreen> {
         builder: (context) => CitizenProfileScreen(),
       ),
     );
+  }
+
+  Widget _buildBottomNavigation() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.deepBlack,
+        border: Border(
+          top: BorderSide(color: AppColors.gold.withOpacity(0.3)),
+        ),
+      ),
+      child: BottomNavigationBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
+        currentIndex: 0,
+        selectedItemColor: AppColors.gold,
+        unselectedItemColor: AppColors.lightGray,
+        onTap: _onNavTap,
+        items: [
+          BottomNavigationBarItem(
+            icon: Semantics(
+              label: 'Ícone de casa',
+              child: const Icon(Icons.home),
+            ),
+            label: 'INÍCIO',
+          ),
+          BottomNavigationBarItem(
+            icon: Semantics(
+              label: 'Ícone de lupa',
+              child: const Icon(Icons.search),
+            ),
+            label: 'BUSCAR',
+          ),
+          BottomNavigationBarItem(
+            icon: Semantics(
+              label: 'Ícone de mapa',
+              child: const Icon(Icons.map_outlined),
+            ),
+            label: 'MAPA',
+          ),
+          BottomNavigationBarItem(
+            icon: Semantics(
+              label: 'Ícone de pessoa',
+              child: const Icon(Icons.person),
+            ),
+            label: 'PERFIL',
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _onNavTap(int index) {
+    HapticFeedback.lightImpact();
+    if (index == 0) {
+      // Já está na home
+    } else if (index == 1) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const SearchScreen(),
+        ),
+      );
+    } else if (index == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const MapScreen(),
+        ),
+      );
+    } else if (index == 3) {
+      _navigateToProfile();
+    }
   }
 }

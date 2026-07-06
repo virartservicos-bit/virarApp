@@ -305,10 +305,15 @@ class AppLocalizations {
       AppLanguage.english: 'Buffet for Wake and Ceremonies',
       AppLanguage.spanish: 'Buffet para Velorio y Ceremonias',
     },
-    'social_assistance': {
-      AppLanguage.portuguese: 'Assistência Social',
-      AppLanguage.english: 'Social Assistance',
-      AppLanguage.spanish: 'Asistencia Social',
+    'religious_articles': {
+      AppLanguage.portuguese: 'Artigos Religiosos e Espirituais',
+      AppLanguage.english: 'Religious Articles',
+      AppLanguage.spanish: 'Artículos Religiosos',
+    },
+    'live_streaming': {
+      AppLanguage.portuguese: 'Transmissão ao Vivo',
+      AppLanguage.english: 'Live Streaming',
+      AppLanguage.spanish: 'Transmisión en Vivo',
     },
     'pet_funeral_services': {
       AppLanguage.portuguese: 'Serviços Funerários para Pets 🐾',

@@ -773,8 +773,8 @@ class _MapScreenState extends State<MapScreen> {
 
             final tracking = data.firstWhere(
               (record) => 
-                record['funeral_home_id'] == company['id'] && 
-                record['user_id'] == currentUser.id,
+                record['funeral_home_id'].toString() == company['id'].toString() && 
+                record['user_id'].toString() == currentUser.id,
               orElse: () => <String, dynamic>{},
             );
 
@@ -1509,65 +1509,6 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
           ),
-          // Botão de iniciar partida (simulação)
-          if (_trackedCompany == null)
-            Positioned(
-              left: 16,
-              bottom: 24,
-              child: Semantics(
-                button: true,
-                label: 'Iniciar Partida',
-                hint: 'Toque para simular o rastreamento de uma funerária',
-                child: FloatingActionButton.extended(
-                  heroTag: 'start_tracking',
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: Colors.black87,
-                  onPressed: _companies.isNotEmpty
-                      ? () {
-                    HapticFeedback.lightImpact();
-                    if (_companies.isNotEmpty) {
-                      _startSimulation(_companies.first);
-                    }
-                  }
-                      : null,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text(
-                    'Iniciar Partida',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            Positioned(
-              left: 16,
-              bottom: 24,
-              child: Semantics(
-                button: true,
-                label: 'Parar rastreamento',
-                hint: 'Toque para parar o rastreamento',
-                child: FloatingActionButton.extended(
-                  heroTag: 'stop_tracking',
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    _stopTracking();
-                  },
-                  icon: const Icon(Icons.stop),
-                  label: const Text(
-                    'Parar',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
-              ),
-            ),
           Positioned(
             right: 16,
             bottom: 24,

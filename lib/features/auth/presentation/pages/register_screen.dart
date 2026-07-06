@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/localization/app_language.dart';
 import '../../../../../core/providers/app_language_provider.dart';
@@ -148,14 +149,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
     };
-    _privacyRecognizer.onTap = () {
+    _privacyRecognizer.onTap = () async {
       HapticFeedback.lightImpact();
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const RegisterPrivacyPolicyScreen(),
-        ),
-      );
+      final uri = Uri.parse('https://protocoapps.github.io/virar-privacidade/');
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
     };
   }
 
@@ -218,7 +217,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           },
         ),
         title: const Text(
-          'VIRAR',
+          'VIRAR CONECTA',
           style: TextStyle(
             color: AppColors.gold,
             fontSize: 20,
@@ -255,7 +254,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'VIRAR',
+                      'VIRAR CONECTA',
                       style: TextStyle(
                         color: AppColors.gold,
                         fontSize: 30,

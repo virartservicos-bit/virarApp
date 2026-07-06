@@ -2,7 +2,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../../core/services/supabase_service.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../../citizen/home/pages/company_details_screen.dart';
@@ -25,6 +27,8 @@ class _SearchScreenState extends State<SearchScreen>
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   String? _selectedCategory;
+  List<Map<String, dynamic>> _companies = [];
+  bool _isLoading = true;
 
 
   void _onNavTap(int index) {
@@ -48,108 +52,95 @@ class _SearchScreenState extends State<SearchScreen>
     }
   }
 
-  List<Map<String, dynamic>> get _allCompanies => [
-    {
-      'id': '1',
-      'name': 'Memorial Funerária São Paulo',
+  Future<void> _loadCompanies() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await SupabaseService()
+          .client
+          .from('funerarias')
+          .select('id, nome, descricao, telefone, email, site, rua_avenida, numero, bairro, cidade, estado, horario_abertura, horario_fechamento, servicos, imagem, imagem_url, galeria_urls')
+          .order('nome');
+
+      final companies = (response as List<dynamic>)
+          .map((item) => _mapFuneraria(item as Map<String, dynamic>))
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _companies = companies;
+          _isLoading = false;
+        });
+      }
+    } on PostgrestException catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Map<String, dynamic> _mapFuneraria(Map<String, dynamic> row) {
+    final street = row['rua_avenida']?.toString().trim() ?? '';
+    final number = row['numero']?.toString().trim() ?? '';
+    final neighborhood = row['bairro']?.toString().trim() ?? '';
+    final city = row['cidade']?.toString().trim() ?? '';
+    final state = row['estado']?.toString().trim() ?? '';
+    final phone = row['telefone']?.toString().trim();
+    final email = row['email']?.toString().trim();
+    final site = row['site']?.toString().trim();
+    final opening = row['horario_abertura']?.toString();
+    final closing = row['horario_fechamento']?.toString();
+    final services = (row['servicos'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final addressParts = [
+      if (street.isNotEmpty) street,
+      if (number.isNotEmpty) number,
+      if (neighborhood.isNotEmpty) neighborhood,
+      if (city.isNotEmpty) city,
+      if (state.isNotEmpty) state,
+    ];
+    final is24h = (opening?.startsWith('00:00') ?? false) &&
+        ((closing?.startsWith('23:59') ?? false) || (closing?.startsWith('23:58') ?? false));
+    final hoursText = is24h
+        ? 'Aberto 24 horas'
+        : (opening != null && opening.length >= 5 && closing != null && closing.length >= 5
+            ? '${opening.substring(0, 5)} às ${closing.substring(0, 5)}'
+            : 'Horário não informado');
+    return {
+      'id': row['id'],
+      'name': row['nome']?.toString() ?? 'Funerária',
       'category': 'Serviços Funerários',
-      'rating': 4.9,
-      'reviews': 342,
-      'phone': '(11) 3456-7890',
-      'address': 'Rua da Consolação, 1234 - Consolação, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Há mais de 50 anos oferecendo cuidado e respeito nas horas mais difíceis. Serviços completos de funeral, cremação e velório com estrutura moderna e atendimento humanizado.',
-      'website': 'www.memorialsp.com.br',
-      'services': ['Funeral Completo', 'Cremação', 'Velório', 'Capela', 'Tanatopraxia'],
-      'hours': 'Aberto 24 horas',
-      'email': 'contato@memorialsp.com.br',
-      'tags': ['ATENDIMENTO 24H', 'TRANSLADO'],
-    },
-    {
-      'id': '2',
-      'name': 'Jardim da Paz Crematório',
-      'brandName': 'Heritage Grand',
-      'category': 'Cemitério e Sepultamento',
-      'rating': 4.8,
-      'reviews': 289,
-      'phone': '(11) 2345-6789',
-      'address': 'Avenida Professor Francisco Morato, 3456 - Vila Nova Cachoeirinha, São Paulo - SP',
-      'addressShort': 'Av. da Paz, 1000  Centro',
-      'image': 'https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3?auto=format&fit=crop&w=1600&q=80',
-      'is24h': false,
-      'description': 'Crematório moderno com tecnologia avançada e ambiente tranquilo. Oferecemos serviços de cremação com dignidade e respeito, além de memorial para cinzas.',
-      'eliteDescription': 'O Jardim da Paz Crematório oferece um ambiente sereno e respeitoso para homenagear seus entes queridos. Com instalações modernas e rodeado por uma natureza tranquila, proporcionamos um espaço de paz para reflexão e despedidas memoráveis. Nossa equipe dedicada está pronta para oferecer suporte compassivo em todos os momentos.',
-      'website': 'www.jardimdapazcrematorio.com.br',
-      'services': ['Cremação', 'Memorial de Cinzas', 'Cerimônia', 'Jardim Memorial'],
-      'hours': 'Seg-Sex: 8h-18h, Sáb: 8h-12h',
-      'email': 'atendimento@jardimdapazcrematorio.com.br',
-      'tags': ['CREMAÇÃO', 'CERIMÔNIA'],
-      'detailLayout': 'elite',
-      'eliteFeatures': [
-        {'icon': Icons.volunteer_activism_outlined, 'label': 'Jardins Serenos'},
-        {'icon': Icons.weekend_outlined, 'label': 'Salas de Velório'},
-        {'icon': Icons.local_parking_outlined, 'label': 'Estacionamento'},
-        {'icon': Icons.restaurant_outlined, 'label': 'Cafeteria 24h'},
-        {'icon': Icons.shield_outlined, 'label': 'Segurança 24h'},
-        {'icon': Icons.accessible_forward_outlined, 'label': 'Acessibilidade'},
-      ],
-    },
-    {
-      'id': '3',
-      'name': 'Luz Eterna Assistência Funeral',
-      'category': 'Velório e Cerimônia',
-      'rating': 4.7,
-      'reviews': 198,
-      'phone': '(11) 4002-8922',
-      'address': 'Rua Vergueiro, 987 - Vila Mariana, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Atendimento completo para velórios e cerimônias com suporte familiar, estrutura acolhedora e organização personalizada.',
-      'website': 'www.luzeterna.com.br',
-      'services': ['Velório', 'Cerimônia', 'Translado', 'Documentação'],
-      'hours': 'Aberto 24 horas',
-      'email': 'contato@luzeterna.com.br',
-      'tags': ['PARCELAMENTO', 'SUPORTE FAMILIAR'],
-    },
-    {
-      'id': '4',
-      'name': 'Flores da Saudade',
-      'category': 'Flores e Homenagens',
-      'rating': 4.8,
-      'reviews': 154,
-      'phone': '(11) 3333-4455',
-      'address': 'Rua das Flores, 450 - Moema, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1468327768560-75b778cbb551?auto=format&fit=crop&w=1600&q=80',
-      'is24h': false,
-      'description': 'Coroas, arranjos e homenagens florais personalizadas com entrega rápida para velórios e cerimônias.',
-      'website': 'www.floresdasaudade.com.br',
-      'services': ['Coroas de Flores', 'Arranjos', 'Faixas de Homenagem', 'Entrega Expressa'],
-      'hours': 'Seg-Dom: 7h-22h',
-      'email': 'contato@floresdasaudade.com.br',
-      'tags': ['FLORES', 'ENTREGA RÁPIDA'],
-    },
-    {
-      'id': '5',
-      'name': 'Amigo Fiel Memorial Pet',
-      'category': 'Serviços Funerários para Pets 🐾',
-      'rating': 4.9,
-      'reviews': 121,
-      'phone': '(11) 98888-7766',
-      'address': 'Avenida dos Animais, 1200 - Santana, São Paulo - SP',
-      'image': 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1600&q=80',
-      'is24h': true,
-      'description': 'Serviços funerários humanizados para pets, com cremação individual, cerimônias de despedida e suporte às famílias.',
-      'website': 'www.amigofielpet.com.br',
-      'services': ['Cremação Pet', 'Cerimônia de Despedida', 'Urnas', 'Translado Veterinário'],
-      'hours': 'Aberto 24 horas',
-      'email': 'acolhimento@amigofielpet.com.br',
-      'tags': ['PET', 'CREMAÇÃO'],
-    },
-  ];
+      'rating': 0.0,
+      'reviews': 0,
+      'phone': (phone != null && phone.isNotEmpty) ? phone : 'Não informado',
+      'address': addressParts.isEmpty ? 'Endereço não informado' : addressParts.join(' - '),
+      'image': _resolveImage(row),
+      'is24h': is24h,
+      'description': row['descricao']?.toString() ?? 'Sem descrição disponível.',
+      'website': (site != null && site.isNotEmpty) ? site : '',
+      'services': services,
+      'hours': hoursText,
+      'email': (email != null && email.isNotEmpty) ? email : '',
+      'tags': <String>[],
+    };
+  }
+
+  String _resolveImage(Map<String, dynamic> row) {
+    final imagem = row['imagem']?.toString() ?? '';
+    if (imagem.startsWith('http')) return imagem;
+
+    final imagemUrl = row['imagem_url']?.toString() ?? '';
+    if (imagemUrl.startsWith('http')) return imagemUrl;
+
+    final galeria = row['galeria_urls'];
+    if (galeria is List && galeria.isNotEmpty) {
+      final first = galeria.first.toString();
+      if (first.startsWith('http')) return first;
+    }
+
+    return '';
+  }
 
   List<Map<String, dynamic>> get _filteredCompanies {
-    return _allCompanies.where((company) {
+    return _companies.where((company) {
       final query = _searchController.text.toLowerCase();
       final matchesSearch = query.isEmpty ||
           company['name'].toString().toLowerCase().contains(query) ||
@@ -170,6 +161,7 @@ class _SearchScreenState extends State<SearchScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat();
+    _loadCompanies();
   }
 
   @override
@@ -258,6 +250,7 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Widget _buildHeader(BuildContext context) {
+    final bool showBack = widget.initialCategory != null;
     return Semantics(
       label: 'Cabeçalho da tela de busca',
       child: Padding(
@@ -265,39 +258,42 @@ class _SearchScreenState extends State<SearchScreen>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Back Button
-            Semantics(
-              button: true,
-              label: 'Voltar',
-              hint: 'Toque para voltar para a tela anterior',
-              onTap: () {
-                HapticFeedback.lightImpact();
-                Navigator.pop(context);
-              },
-              child: GestureDetector(
+            // Back Button (only when navigated from subcategory)
+            if (showBack)
+              Semantics(
+                button: true,
+                label: 'Voltar',
+                hint: 'Toque para voltar para a tela anterior',
                 onTap: () {
                   HapticFeedback.lightImpact();
                   Navigator.pop(context);
                 },
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.graphiteGray,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.gold.withOpacity(0.3)),
-                  ),
-                  child: Semantics(
-                    label: 'Ícone de voltar',
-                    child: const Icon(
-                      Icons.arrow_back,
-                      color: AppColors.gold,
-                      size: 20,
+                child: GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.pop(context);
+                  },
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.graphiteGray,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.gold.withOpacity(0.3)),
+                    ),
+                    child: Semantics(
+                      label: 'Ícone de voltar',
+                      child: const Icon(
+                        Icons.arrow_back,
+                        color: AppColors.gold,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              )
+            else
+              const SizedBox(width: 40, height: 40),
             
             // Logo
             Semantics(
@@ -333,7 +329,7 @@ class _SearchScreenState extends State<SearchScreen>
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'VIRAR',
+                    'VIRAR CONECTA',
                     style: TextStyle(
                       color: AppColors.gold,
                       fontSize: 20,
@@ -454,6 +450,14 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Widget _buildResultsSection(BuildContext context, AppLocalizations strings) {
+    if (_isLoading) {
+      return Center(
+        child: CircularProgressIndicator(
+          color: AppColors.gold.withOpacity(0.8),
+        ),
+      );
+    }
+
     final results = _filteredCompanies;
 
     if (results.isEmpty) {
@@ -609,8 +613,6 @@ class _SearchScreenState extends State<SearchScreen>
   Widget _buildCompanyCard(BuildContext context, Map<String, dynamic> company, int index) {
     final bool isElite = company['detailLayout'] == 'elite';
     final String eliteLabel = isElite ? ', plano Elite' : '';
-    final String ratingLabel = company['rating'].toString();
-    final String reviewsLabel = company['reviews'].toString();
 
     final Widget cardContent = Container(
       decoration: BoxDecoration(
@@ -676,43 +678,6 @@ class _SearchScreenState extends State<SearchScreen>
                         ),
                       ),
                     ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Semantics(
-                      label: 'Avaliação $ratingLabel de 5 estrelas, $reviewsLabel avaliações',
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Semantics(
-                              label: 'Estrela',
-                              child: const Icon(
-                                Icons.star,
-                                color: AppColors.gold,
-                                size: 16,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              company['rating'].toString(),
-                              style: const TextStyle(
-                                color: AppColors.deepBlack,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                   if (isElite)
                     Positioned(
                       top: 8,
@@ -849,7 +814,7 @@ class _SearchScreenState extends State<SearchScreen>
 
     return Semantics(
       button: true,
-      label: '${company['name']}, ${company['category']}$eliteLabel. Avaliação $ratingLabel de 5 estrelas, $reviewsLabel avaliações. Toque para ver detalhes.',
+      label: '${company['name']}, ${company['category']}$eliteLabel. Toque para ver detalhes.',
       hint: 'Card de funerária, toque para acessar informações completas',
       onTap: () {
         HapticFeedback.mediumImpact();

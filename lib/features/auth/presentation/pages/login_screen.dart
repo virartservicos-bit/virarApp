@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'VIRAR',
+                    'VIRAR CONECTA',
                     style: TextStyle(
                       color: AppColors.gold,
                       fontSize: 30,
@@ -480,35 +480,14 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 40),
               
               // Footer
-              Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.star,
-                        color: AppColors.gold,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.star,
-                        color: AppColors.gold,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'SERVIÇOS DE HONRA',
-                    style: TextStyle(
-                      color: AppColors.gold,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ],
+              const Text(
+                'SERVIÇOS DE HONRA',
+                style: TextStyle(
+                  color: AppColors.gold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Poppins',
+                ),
               ),
             ],
           ),

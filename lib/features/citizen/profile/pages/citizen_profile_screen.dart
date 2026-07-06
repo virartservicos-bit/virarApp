@@ -358,14 +358,12 @@ class _CitizenProfileScreenState extends State<CitizenProfileScreen> {
                     strings.text('privacy_policy'),
                     strings.text('privacy_policy_desc'),
                     Icons.privacy_tip_outlined,
-                    () {
+                    () async {
                       HapticFeedback.lightImpact();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PrivacyPolicyScreen(),
-                        ),
-                      );
+                      final uri = Uri.parse('https://protocoapps.github.io/virar-privacidade/');
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      }
                     },
                   ),
                   _buildActionItem(

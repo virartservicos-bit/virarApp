@@ -54,7 +54,7 @@ class ProfileSelectionScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'VIRAR',
+                        'VIRAR CONECTA',
                         style: TextStyle(
                           color: AppColors.gold,
                           fontSize: 32,

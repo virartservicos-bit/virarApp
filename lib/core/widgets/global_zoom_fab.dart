@@ -16,35 +16,50 @@ class GlobalZoomFAB extends StatelessWidget {
     return provider.Consumer<TextScaleProvider>(
       builder: (context, textScale, _) {
         final isZoomed = !textScale.isDefault;
-        return FloatingActionButton(
-          heroTag: 'globalZoomFAB',
-          backgroundColor: isZoomed ? AppColors.gold : AppColors.graphiteGray,
-          foregroundColor: isZoomed ? AppColors.deepBlack : AppColors.gold,
-          elevation: isZoomed ? 8 : 4,
-          onPressed: () {
-            onPressed?.call();
-            _showZoomBottomSheet(context);
-          },
-          tooltip: 'Tamanho do texto',
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Icon(Icons.text_fields, size: 26),
-              if (isZoomed)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: AppColors.deepBlack,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.gold, width: 1),
+        return Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.gold.withOpacity(0.3),
+                blurRadius: 8,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: FloatingActionButton(
+            heroTag: 'globalZoomFAB',
+            backgroundColor: isZoomed ? AppColors.gold : AppColors.graphiteGray,
+            foregroundColor: isZoomed ? AppColors.deepBlack : AppColors.gold,
+            elevation: isZoomed ? 8 : 4,
+            shape: const CircleBorder(
+              side: BorderSide(color: AppColors.gold, width: 2),
+            ),
+            onPressed: () {
+              onPressed?.call();
+              _showZoomBottomSheet(context);
+            },
+            tooltip: 'Tamanho do texto',
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(Icons.text_fields, size: 26),
+                if (isZoomed)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: AppColors.deepBlack,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.gold, width: 1),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },

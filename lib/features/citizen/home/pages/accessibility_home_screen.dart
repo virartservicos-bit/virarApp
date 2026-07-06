@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart' as provider;
 import '../../../../../core/providers/text_scale_provider.dart';
 import 'package:video_player/video_player.dart';
@@ -6,7 +7,10 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../../../../core/localization/app_language.dart';
 import '../../../../../core/providers/app_language_provider.dart';
+import 'subcategories_screen.dart';
 import '../../../search/presentation/pages/search_screen.dart';
+import '../../../home/presentation/pages/map_screen.dart';
+import '../../profile/pages/citizen_profile_screen.dart';
 
 class AccessibilityHomeScreen extends StatelessWidget {
   const AccessibilityHomeScreen({super.key, this.showBottomNavigation = true});
@@ -19,23 +23,24 @@ class AccessibilityHomeScreen extends StatelessWidget {
     _ServiceItem(Icons.local_florist_outlined, 'Flores e\nHomenagens', 'Flowers', 'Flores', 'Flores e Homenagens', 'assets/images/3.Flores e homenagens.gif'),
     _ServiceItem(Icons.church_outlined, 'Cemitério', 'Cemetery', 'Cementerio', 'Cemitério e Sepultamento', 'assets/images/4.Cemitério e sepultamento.gif'),
     // _ServiceItem(Icons.description_outlined, 'Documentação', 'Documents', 'Documentación', 'Serviços Funerários', 'assets/images/6.Documentação e burocracia.gif'),
-    _ServiceItem(Icons.folder_open_outlined, 'Documentação\ne Burocracia', 'Docs &\nBureaucracy', 'Docs y\nBurocracia', 'Serviços Funerários', 'assets/images/6.Documentação e burocracia.gif'),
-    _ServiceItem(Icons.favorite_border, 'Apoio à\nFamília', 'Family\nSupport', 'Apoyo a\nFamilia', 'Velório e Cerimônia', 'assets/images/5.Apoio à família.gif'),
+    _ServiceItem(Icons.folder_open_outlined, 'Documentação\ne Burocracia', 'Docs &\nBureaucracy', 'Docs y\nBurocracia', 'Documentação e Burocracia', 'assets/images/6.Documentação e burocracia.gif'),
+    _ServiceItem(Icons.favorite_border, 'Apoio à\nFamília', 'Family\nSupport', 'Apoyo a\nFamilia', 'Apoio à Família', 'assets/images/5.Apoio à família.gif'),
     // _ServiceItem(Icons.groups_outlined, 'Família', 'Family', 'Familia', 'Velório e Cerimônia', 'assets/images/5.Apoio à família.gif'),
     // _ServiceItem(Icons.airport_shuttle_outlined, 'Transporte', 'Transport', 'Transporte', 'Serviços Funerários', 'assets/images/9.Transporte funerário.gif'),
-    _ServiceItem(Icons.local_shipping_outlined, 'Transporte\nFunerário', 'Funeral\nTransport', 'Transporte\nFunerario', 'Serviços Funerários', 'assets/images/9.Transporte funerário.gif'),
+    _ServiceItem(Icons.local_shipping_outlined, 'Transporte\nFunerário', 'Funeral\nTransport', 'Transporte\nFunerario', 'Transporte Funerário', 'assets/images/9.Transporte funerário.gif'),
     // _ServiceItem(Icons.spa_outlined, 'Pós-\nFalecimento', 'Post-\nPassage', 'Post-\nFallecimiento', 'Cemitério e Sepultamento', 'assets/images/7.Serviços pós-falecimento.gif'),
-    _ServiceItem(Icons.history_toggle_off_outlined, 'Serviços Pós-\nFalecimento', 'Post-Death\nServices', 'Servicios Post-\nFallecimiento', 'Cemitério e Sepultamento', 'assets/images/7.Serviços pós-falecimento.gif'),
+    _ServiceItem(Icons.history_toggle_off_outlined, 'Serviços Pós-\nFalecimento', 'Post-Death\nServices', 'Servicios Post-\nFallecimiento', 'Serviços Pós-Falecimento', 'assets/images/7.Serviços pós-falecimento.gif'),
     // _ServiceItem(Icons.build_outlined, 'Manutenção', 'Maintenance', 'Mantenimiento', 'Cemitério e Sepultamento', 'assets/images/8.Manutenção de túmulos.gif'),
-    _ServiceItem(Icons.handyman_outlined, 'Manutenção\nde Túmulos', 'Grave\nMaintenance', 'Mantenimiento\nde Tumbas', 'Cemitério e Sepultamento', 'assets/images/8.Manutenção de túmulos.gif'),
+    _ServiceItem(Icons.handyman_outlined, 'Manutenção\nde Túmulos', 'Grave\nMaintenance', 'Mantenimiento\nde Tumbas', 'Manutenção de Túmulos', 'assets/images/8.Manutenção de túmulos.gif'),
     // _ServiceItem(Icons.auto_stories_outlined, 'Memorial', 'Memorial', 'Memorial', 'Cemitério e Sepultamento', 'assets/images/12.Memorial digital.gif'),
-    _ServiceItem(Icons.memory_outlined, 'Memorial\nDigital', 'Digital\nMemorial', 'Memorial\nDigital', 'Cemitério e Sepultamento', 'assets/images/12.Memorial digital.gif'),
-    _ServiceItem(Icons.account_balance_outlined, 'Memoriais\ne Lápides', 'Memorials\nand Headstones', 'Memoriales\ny Lápidas', 'Cemitério e Sepultamento', 'assets/images/13.Memoriais e lápides.gif'),
+    _ServiceItem(Icons.memory_outlined, 'Memorial\nDigital', 'Digital\nMemorial', 'Memorial\nDigital', 'Memorial Digital', 'assets/images/12.Memorial digital.gif'),
+    _ServiceItem(Icons.account_balance_outlined, 'Memoriais\ne Lápides', 'Memorials\nand Headstones', 'Memoriales\ny Lápidas', 'Memoriais e Lápides', 'assets/images/13.Memoriais e lápides.gif'),
     // _ServiceItem(Icons.event_note_outlined, 'Planejamento', 'Planning', 'Planificación', 'Serviços Funerários', 'assets/images/14.Planejamento antecipado.gif'),
-    _ServiceItem(Icons.event_available_outlined, 'Planejamento\nAntecipado', 'Advance\nPlanning', 'Planificación\nAnticipada', 'Serviços Funerários', 'assets/images/14.Planejamento antecipado.gif'),
-    _ServiceItem(Icons.restaurant_outlined, 'Buffet para\nVelório', 'Buffet for\nWake', 'Buffet para\nVelorio', 'Velório e Cerimônia', 'assets/images/10.Buffet para Velório e Cerimônias.gif'),
-    _ServiceItem(Icons.volunteer_activism_outlined, 'Assistência\nSocial', 'Social\nSupport', 'Asistencia\nSocial', 'Velório e Cerimônia', 'assets/images/11.Assistência social.gif'),
-    _ServiceItem(Icons.pets_outlined, 'Serviços\nFunerários\npara Pets', 'Pet Funeral\nServices', 'Servicios Funerarios\npara Mascotas', 'Serviços Funerários', 'assets/images/Serviço funerária Pets Oficial.gif'),
+    _ServiceItem(Icons.event_available_outlined, 'Planejamento\nAntecipado', 'Advance\nPlanning', 'Planificación\nAnticipada', 'Planejamento Antecipado', 'assets/images/14.Planejamento antecipado.gif'),
+    _ServiceItem(Icons.restaurant_outlined, 'Buffet para\nVelório', 'Buffet for\nWake', 'Buffet para\nVelorio', 'Buffet para Velório e Cerimônias', 'assets/images/10.Buffet para Velório e Cerimônias.gif'),
+    _ServiceItem(Icons.volunteer_activism_outlined, 'Artigos\nReligiosos e\nEspirituais', 'Religious\nArticles', 'Artículos\nReligiosos', 'Artigos Religiosos e Espirituais', 'assets/images/11.Assistência social.gif'),
+    _ServiceItem(Icons.videocam_outlined, 'Transmissão\nao Vivo', 'Live\nStreaming', 'Transmisión\nen Vivo', 'Transmissão ao Vivo', 'assets/images/11.Assistência social.gif'),
+    _ServiceItem(Icons.pets_outlined, 'Serviços\nFunerários\npara Pets', 'Pet Funeral\nServices', 'Servicios Funerarios\npara Mascotas', 'Serviços Funerários para Pets', 'assets/images/Serviço funerária Pets Oficial.gif'),
   ];
 
   String _label(_ServiceItem item, AppLanguage lang) {
@@ -128,12 +133,51 @@ class AccessibilityHomeScreen extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _BottomNavItem(icon: Icons.map_outlined, label: 'Mapa'),
-                _BottomNavItem(icon: Icons.person, label: 'Perfil'),
-              ],
+            child: Builder(
+              builder: (context) => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _BottomNavItem(
+                    icon: Icons.search,
+                    label: 'Pesquisar',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SearchScreen(showBottomNavigation: false),
+                        ),
+                      );
+                    },
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.map_outlined,
+                    label: 'Mapa',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MapScreen(showBottomNavigation: false),
+                        ),
+                      );
+                    },
+                  ),
+                  _BottomNavItem(
+                    icon: Icons.person,
+                    label: 'Perfil',
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CitizenProfileScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -167,7 +211,7 @@ class AccessibilityHomeScreen extends StatelessWidget {
 
         // App name
         const Text(
-          'VIRAR',
+          'VIRAR CONECTA',
           style: TextStyle(
             color: AppColors.gold,
             fontSize: 32,
@@ -272,7 +316,10 @@ class AccessibilityHomeScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => SearchScreen(initialCategory: item.searchCategory),
+        builder: (_) => SubcategoriesScreen(
+          categoryName: item.searchCategory,
+          categoryIcon: item.icon,
+        ),
       ),
     );
   }
@@ -440,32 +487,36 @@ class _ServiceTile extends StatelessWidget {
 }
 
 class _BottomNavItem extends StatelessWidget {
-  const _BottomNavItem({required this.icon, required this.label});
+  const _BottomNavItem({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       label: label,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.lightGray),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.lightGray,
-                fontSize: 12,
-                fontFamily: 'Poppins',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: AppColors.lightGray),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.lightGray,
+                  fontSize: 12,
+                  fontFamily: 'Poppins',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

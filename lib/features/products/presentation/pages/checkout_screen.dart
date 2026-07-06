@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/global_zoom_fab.dart';
 import '../../data/repositories/produtos_repository.dart';
@@ -34,30 +36,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       'icone': Icons.qr_code_2,
       'descricao': 'Pagamento instantâneo',
     },
-    {
-      'id': 'cartao_credito',
-      'nome': 'Cartão de Crédito',
-      'icone': Icons.credit_card,
-      'descricao': 'Parcelamento disponível',
-    },
-    {
-      'id': 'cartao_debito',
-      'nome': 'Cartão de Débito',
-      'icone': Icons.credit_card,
-      'descricao': 'Débito em conta',
-    },
-    {
-      'id': 'boleto',
-      'nome': 'Boleto Bancário',
-      'icone': Icons.receipt_long,
-      'descricao': 'Vencimento em 3 dias',
-    },
-    {
-      'id': 'dinheiro',
-      'nome': 'Dinheiro',
-      'icone': Icons.attach_money,
-      'descricao': 'Pagamento na entrega',
-    },
   ];
 
   @override
@@ -87,10 +65,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             : _observacoesController.text.trim(),
       );
 
+      // Buscar telefone da funerária
+      final funerariaResponse = await Supabase.instance.client
+          .from('funerarias')
+          .select('nome, telefone')
+          .eq('id', funerariaId)
+          .single();
+      final funerariaNome = funerariaResponse['nome']?.toString() ?? 'Funerária';
+      final funerariaTelefone = funerariaResponse['telefone']?.toString() ?? '';
+
+      // Montar lista de produtos para a mensagem
+      final produtosStr = widget.itens.map((item) {
+        final produto = item.produto;
+        return '${item.quantidade}x ${produto.nome} - R\$ ${item.subtotal.toStringAsFixed(2)}';
+      }).join('\n');
+
+      // Montar mensagem do WhatsApp
+      final mensagem =
+          'Olá, $funerariaNome! Acabei de realizar o pedido #$pedidoId pelo app VIRAR.\n\n'
+          '*Itens do pedido:*\n$produtosStr\n\n'
+          '*Total:* R\$ ${widget.total.toStringAsFixed(2)}\n'
+          '*Pagamento:* PIX\n'
+          '*Status:* Pagamento confirmado\n\n'
+          'Por favor, confirmem o recebimento do pedido.';
+
       if (mounted) {
         HapticFeedback.heavyImpact();
-        
-        // Mostrar diálogo de sucesso
+
+        // Mostrar diálogo de sucesso com botão para WhatsApp
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -122,7 +124,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'A funerária entrará em contato em breve para confirmar os detalhes.',
+                  'Pagamento via PIX confirmado. Toque no botão abaixo para enviar os detalhes do pedido à funerária no WhatsApp.',
                   style: TextStyle(
                     color: AppColors.softWhite.withValues(alpha: 0.7),
                     fontSize: 14,
@@ -134,16 +136,44 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             actions: [
               TextButton(
                 onPressed: () {
-                  // Voltar para a tela inicial
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
                 child: const Text(
-                  'OK',
+                  'Fechar',
                   style: TextStyle(
-                    color: AppColors.gold,
+                    color: AppColors.lightGray,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Poppins',
                   ),
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  final telefoneLimpo = funerariaTelefone.replaceAll(RegExp(r'\D'), '');
+                  if (telefoneLimpo.isNotEmpty) {
+                    final whatsappUrl = Uri.parse(
+                      'https://wa.me/55$telefoneLimpo?text=${Uri.encodeComponent(mensagem)}',
+                    );
+                    if (await canLaunchUrl(whatsappUrl)) {
+                      await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+                    }
+                  }
+                  if (context.mounted) {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                },
+                icon: const Icon(Icons.chat, color: Colors.white, size: 18),
+                label: const Text(
+                  'WhatsApp',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF25D366),
                 ),
               ),
             ],

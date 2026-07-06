@@ -134,7 +134,7 @@ class _EntrepreneurHomeScreenState extends State<EntrepreneurHomeScreen> {
                     
                     // Logo
                     const Text(
-                      'VIRAR',
+                      'VIRAR CONECTA',
                       style: TextStyle(
                         color: AppColors.gold,
                         fontSize: 24,
@@ -248,8 +248,6 @@ class _EntrepreneurHomeScreenState extends State<EntrepreneurHomeScreen> {
                     
                     Row(
                       children: [
-                        _buildStatCard('Avaliação', '${_companyData['rating']}', Icons.star),
-                        const SizedBox(width: 12),
                         _buildStatCard('Serviços', '${_companyData['activeServices']}', Icons.work),
                         const SizedBox(width: 12),
                         _buildStatCard('Pendentes', '${_companyData['pendingRequests']}', Icons.pending),

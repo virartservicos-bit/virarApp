@@ -1,6 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// TextScaler que só aumenta fontes pequenas (≤ [maxFontSizeToScale]).
+/// Fontes maiores (títulos, headers) não são afetadas pelo zoom de acessibilidade.
+class SmallTextScaler extends TextScaler {
+  const SmallTextScaler(this._factor);
+
+  final double _factor;
+
+  /// Fontes acima deste limite NÃO serão escaladas.
+  static const double maxFontSizeToScale = 15.0;
+
+  @override
+  double scale(double fontSize) {
+    if (fontSize <= maxFontSizeToScale) {
+      return fontSize * _factor;
+    }
+    return fontSize;
+  }
+
+  @override
+  double get textScaleFactor => _factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SmallTextScaler && other._factor == _factor;
+
+  @override
+  int get hashCode => _factor.hashCode;
+}
+
 class TextScaleProvider extends ChangeNotifier {
   static const String _prefKey = 'virar_text_scale_factor';
   static const double minScale = 1.0;

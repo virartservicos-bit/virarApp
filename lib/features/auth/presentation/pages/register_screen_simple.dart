@@ -45,7 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         backgroundColor: AppColors.deepBlack,
         elevation: 0,
         title: const Text(
-          'VIRAR',
+          'VIRAR CONECTA',
           style: TextStyle(
             color: AppColors.gold,
             fontSize: 20,

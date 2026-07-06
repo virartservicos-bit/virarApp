@@ -2,7 +2,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../../core/services/supabase_service.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../../citizen/home/pages/company_details_screen.dart';
@@ -39,7 +41,8 @@ class _HomeScreenState extends State<HomeScreen>
     'memorials_headstones',
     'advance_planning',
     'wake_buffet',
-    'social_assistance',
+    'religious_articles',
+    'live_streaming',
     'pet_funeral_services',
   ];
 
@@ -58,9 +61,13 @@ class _HomeScreenState extends State<HomeScreen>
     'memorials_headstones': 'Memoriais e Lápides',
     'advance_planning': 'Planejamento Antecipado',
     'wake_buffet': 'Buffet para Velório e Cerimônias',
-    'social_assistance': 'Assistência Social',
+    'religious_articles': 'Artigos Religiosos e Espirituais',
+    'live_streaming': 'Transmissão ao Vivo',
     'pet_funeral_services': 'Serviços Funerários para Pets 🐾',
   };
+
+  List<Map<String, dynamic>> _companies = [];
+  bool _isLoading = false;
 
   List<Map<String, dynamic>> get _featuredCompanies => [
     {
@@ -163,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen>
   ];
 
   List<Map<String, dynamic>> get _filteredCompanies {
-    return _featuredCompanies.where((company) {
+    return _companies.where((company) {
       final query = _searchController.text.toLowerCase();
       final matchesSearch = query.isEmpty ||
           company['name'].toString().toLowerCase().contains(query) ||
@@ -182,6 +189,94 @@ class _HomeScreenState extends State<HomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat();
+    _loadCompanies();
+  }
+
+  Future<void> _loadCompanies() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await SupabaseService()
+          .client
+          .from('funerarias')
+          .select('id, nome, descricao, telefone, email, site, rua_avenida, numero, bairro, cidade, estado, horario_abertura, horario_fechamento, servicos, imagem, imagem_url, galeria_urls')
+          .order('nome');
+
+      final companies = (response as List<dynamic>)
+          .map((item) => _mapFuneraria(item as Map<String, dynamic>))
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _companies = companies;
+          _isLoading = false;
+        });
+      }
+    } on PostgrestException catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Map<String, dynamic> _mapFuneraria(Map<String, dynamic> row) {
+    final street = row['rua_avenida']?.toString().trim() ?? '';
+    final number = row['numero']?.toString().trim() ?? '';
+    final neighborhood = row['bairro']?.toString().trim() ?? '';
+    final city = row['cidade']?.toString().trim() ?? '';
+    final state = row['estado']?.toString().trim() ?? '';
+    final phone = row['telefone']?.toString().trim();
+    final email = row['email']?.toString().trim();
+    final site = row['site']?.toString().trim();
+    final opening = row['horario_abertura']?.toString();
+    final closing = row['horario_fechamento']?.toString();
+    final services = (row['servicos'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final addressParts = [
+      if (street.isNotEmpty) street,
+      if (number.isNotEmpty) number,
+      if (neighborhood.isNotEmpty) neighborhood,
+      if (city.isNotEmpty) city,
+      if (state.isNotEmpty) state,
+    ];
+    final is24h = (opening?.startsWith('00:00') ?? false) &&
+        ((closing?.startsWith('23:59') ?? false) || (closing?.startsWith('23:58') ?? false));
+    final hoursText = is24h
+        ? 'Aberto 24 horas'
+        : (opening != null && opening.length >= 5 && closing != null && closing.length >= 5
+            ? '${opening.substring(0, 5)} às ${closing.substring(0, 5)}'
+            : 'Horário não informado');
+    return {
+      'id': row['id'],
+      'name': row['nome']?.toString() ?? 'Funerária',
+      'category': 'Serviços Funerários',
+      'rating': 0.0,
+      'reviews': 0,
+      'phone': (phone != null && phone.isNotEmpty) ? phone : 'Não informado',
+      'address': addressParts.isEmpty ? 'Endereço não informado' : addressParts.join(' - '),
+      'image': _resolveImage(row),
+      'is24h': is24h,
+      'description': row['descricao']?.toString() ?? 'Sem descrição disponível.',
+      'website': (site != null && site.isNotEmpty) ? site : '',
+      'services': services,
+      'hours': hoursText,
+      'email': (email != null && email.isNotEmpty) ? email : '',
+      'tags': <String>[],
+    };
+  }
+
+  String _resolveImage(Map<String, dynamic> row) {
+    final imagem = row['imagem']?.toString() ?? '';
+    if (imagem.startsWith('http')) return imagem;
+
+    final imagemUrl = row['imagem_url']?.toString() ?? '';
+    if (imagemUrl.startsWith('http')) return imagemUrl;
+
+    final galeria = row['galeria_urls'];
+    if (galeria is List && galeria.isNotEmpty) {
+      final first = galeria.first.toString();
+      if (first.startsWith('http')) return first;
+    }
+
+    return '';
   }
 
   @override
@@ -278,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'VIRAR',
+                    'VIRAR CONECTA',
                     style: TextStyle(
                       color: AppColors.gold,
                       fontSize: 20,
@@ -620,8 +715,6 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildFuneralHomeCard(BuildContext context, Map<String, dynamic> company, int index) {
     final bool isElite = company['detailLayout'] == 'elite';
     final String eliteLabel = isElite ? ', plano Elite' : '';
-    final String ratingLabel = company['rating'].toString();
-    final String reviewsLabel = company['reviews'].toString();
 
     final Widget cardContent = Container(
       decoration: BoxDecoration(
@@ -687,43 +780,6 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                       ),
                     ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Semantics(
-                      label: 'Avaliação $ratingLabel de 5 estrelas, $reviewsLabel avaliações',
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.gold,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Semantics(
-                              label: 'Estrela',
-                              child: const Icon(
-                                Icons.star,
-                                color: AppColors.deepBlack,
-                                size: 12,
-                              ),
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              company['rating'].toString(),
-                              style: TextStyle(
-                                color: AppColors.deepBlack,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                   if (isElite)
                     Positioned(
                       top: 8,
@@ -860,7 +916,7 @@ class _HomeScreenState extends State<HomeScreen>
 
     return Semantics(
       button: true,
-      label: '${company['name']}, ${company['category']}$eliteLabel. Avaliação $ratingLabel de 5 estrelas, $reviewsLabel avaliações. Toque para ver detalhes.',
+      label: '${company['name']}, ${company['category']}$eliteLabel. Toque para ver detalhes.',
       hint: 'Card de funerária, toque para acessar informações completas',
       onTap: () {
         HapticFeedback.mediumImpact();

@@ -6,6 +6,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/global_zoom_fab.dart';
 import '../../home/pages/accessibility_home_screen.dart';
 import '../../../home/presentation/pages/map_screen.dart';
+import '../../../search/presentation/pages/search_screen.dart';
 import '../../profile/pages/citizen_profile_screen.dart';
 
 class AccessibilityShellScreen extends StatefulWidget {
@@ -20,6 +21,13 @@ class AccessibilityShellScreen extends StatefulWidget {
 class _AccessibilityShellScreenState extends State<AccessibilityShellScreen> {
   late int _currentIndex;
 
+  final List<GlobalKey<NavigatorState>> _navigatorKeys = [
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -30,21 +38,49 @@ class _AccessibilityShellScreenState extends State<AccessibilityShellScreen> {
   Widget build(BuildContext context) {
     final strings = context.t;
 
-    final pages = [
-      const AccessibilityHomeScreen(showBottomNavigation: false),
-      const MapScreen(showBottomNavigation: false),
-      const CitizenProfileScreen(
-        showBottomNavigation: false,
-        showBackButton: false,
-      ),
-    ];
-
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final navState = _navigatorKeys[_currentIndex].currentState;
+        if (navState != null && navState.canPop()) {
+          navState.pop();
+        }
+      },
+      child: Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: pages,
+        children: [
+          Navigator(
+            key: _navigatorKeys[0],
+            onGenerateRoute: (_) => MaterialPageRoute(
+              builder: (_) => const AccessibilityHomeScreen(showBottomNavigation: false),
+            ),
+          ),
+          Navigator(
+            key: _navigatorKeys[1],
+            onGenerateRoute: (_) => MaterialPageRoute(
+              builder: (_) => const SearchScreen(showBottomNavigation: false),
+            ),
+          ),
+          Navigator(
+            key: _navigatorKeys[2],
+            onGenerateRoute: (_) => MaterialPageRoute(
+              builder: (_) => const MapScreen(showBottomNavigation: false),
+            ),
+          ),
+          Navigator(
+            key: _navigatorKeys[3],
+            onGenerateRoute: (_) => MaterialPageRoute(
+              builder: (_) => const CitizenProfileScreen(
+                showBottomNavigation: false,
+                showBackButton: false,
+              ),
+            ),
+          ),
+        ],
       ),
-      floatingActionButton: _currentIndex != 1 ? const GlobalZoomFAB() : null,
+      floatingActionButton: _currentIndex != 1 && _currentIndex != 2 ? const GlobalZoomFAB() : null,
       bottomNavigationBar: Semantics(
         label: 'Barra de navegação inferior',
         child: Container(
@@ -73,6 +109,10 @@ class _AccessibilityShellScreenState extends State<AccessibilityShellScreen> {
                 label: 'Início',
               ),
               const BottomNavigationBarItem(
+                icon: Icon(Icons.search),
+                label: 'Buscar',
+              ),
+              const BottomNavigationBarItem(
                 icon: Icon(Icons.map_outlined),
                 label: 'Mapa',
               ),
@@ -83,6 +123,7 @@ class _AccessibilityShellScreenState extends State<AccessibilityShellScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

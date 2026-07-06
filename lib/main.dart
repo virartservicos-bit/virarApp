@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/providers/app_language_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -60,7 +61,7 @@ class VirarApp extends StatelessWidget {
         builder: (context, languageProvider, textScaleProvider, child) {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScaleProvider.scale),
+              textScaler: SmallTextScaler(textScaleProvider.scale),
             ),
             child: MaterialApp(
               scaffoldMessengerKey: rootScaffoldMessengerKey,
@@ -83,7 +84,8 @@ class VirarApp extends StatelessWidget {
               },
               initialRoute: '/',
               routes: {
-                '/': (context) => const WelcomeScreen(),
+                '/': (context) => const _AuthRedirectScreen(),
+                '/welcome': (context) => const WelcomeScreen(),
                 // Sempre direcionar para a Home Acessível
                 '/home': (context) => const AccessibilityShellScreen(initialIndex: 0),
                 '/login': (context) => const LoginScreen(),
@@ -92,8 +94,8 @@ class VirarApp extends StatelessWidget {
                 '/citizen/home': (context) => const AccessibilityShellScreen(initialIndex: 0),
                 '/entrepreneur/login': (context) => const LoginScreen(),
                 '/entrepreneur/home': (context) => const AccessibilityShellScreen(initialIndex: 0),
-                '/search': (context) => const CitizenShellScreen(initialIndex: 1),
-                '/map': (context) => const CitizenShellScreen(initialIndex: 2),
+                '/search': (context) => const AccessibilityShellScreen(initialIndex: 1),
+                '/map': (context) => const AccessibilityShellScreen(initialIndex: 2),
                 '/accessibility/home': (context) => const AccessibilityShellScreen(initialIndex: 0),
                 // Alias para navegações existentes apontarem para a Home Acessível
                 '/citizen_home': (context) => const AccessibilityShellScreen(initialIndex: 0),
@@ -101,6 +103,44 @@ class VirarApp extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _AuthRedirectScreen extends StatefulWidget {
+  const _AuthRedirectScreen();
+
+  @override
+  State<_AuthRedirectScreen> createState() => _AuthRedirectScreenState();
+}
+
+class _AuthRedirectScreenState extends State<_AuthRedirectScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _redirect();
+  }
+
+  Future<void> _redirect() async {
+    await Future.delayed(const Duration(milliseconds: 100));
+    final session = Supabase.instance.client.auth.currentSession;
+    if (!mounted) return;
+    if (session != null) {
+      Navigator.pushReplacementNamed(context, '/home');
+    } else {
+      Navigator.pushReplacementNamed(context, '/welcome');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.deepBlack,
+      body: Center(
+        child: CircularProgressIndicator(
+          color: AppColors.gold,
+        ),
       ),
     );
   }

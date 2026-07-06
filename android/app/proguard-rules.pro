@@ -3,6 +3,11 @@
 -keep class io.flutter.plugins.** { *; }
 -keep class io.flutter.embedding.** { *; }
 
+# Play Core (deferred components Flutter - não usado neste app, suprimir R8)
+-dontwarn com.google.android.play.core.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+
 # Supabase / Realtime
 -keep class io.github.jan.supabase.** { *; }
 -dontwarn io.github.jan.supabase.**

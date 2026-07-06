@@ -288,7 +288,7 @@ class _ProdutosListScreenState extends ConsumerState<ProdutosListScreen> {
                               padding: const EdgeInsets.all(16),
                               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 2,
-                                childAspectRatio: 0.7,
+                                childAspectRatio: 0.82,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
                               ),
@@ -333,7 +333,7 @@ class _ProdutosListScreenState extends ConsumerState<ProdutosListScreen> {
             Stack(
               children: [
                 Container(
-                  height: 140,
+                  height: 120,
                   decoration: BoxDecoration(
                     color: AppColors.deepBlack.withValues(alpha: 0.3),
                     borderRadius: const BorderRadius.only(
@@ -429,7 +429,7 @@ class _ProdutosListScreenState extends ConsumerState<ProdutosListScreen> {
                         fontFamily: 'Poppins',
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 8),
                     if (produto.temPromocao)
                       Text(
                         'R\$ ${produto.preco.toStringAsFixed(2)}',

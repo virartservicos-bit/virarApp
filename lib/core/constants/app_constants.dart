@@ -1,6 +1,6 @@
 class AppConstants {
   // App Info
-  static const String appName = 'VIRAR';
+  static const String appName = 'VIRAR CONECTA';
   static const String appVersion = '1.0.0';
   
   // API Configuration
